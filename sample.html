@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Stopwatch</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* 1. Base Colors (Updated) */
+            --dark-background: #1e1f26; /* Deep Charcoal - NEW BACKGROUND */
+            --light-accent: #f5cac3; /* Secondary Accent (Muted Pink/Rose) */
+            --vibrant-accent: #ffc857; /* Primary Accent (Warm Yellow/Orange) */
+
+            /* 2. Color Mapping */
+            --space-indigo: var(--dark-background); 
+            --dusty-grape: #2c2d53; /* Slightly lighter dark for inner background contrast */
+            --lilac-ash: var(--light-accent);
+            --almond-silk: var(--light-accent);
+            --seashell: #ffffff; 
+
+            /* 3. Theme Variables */
+            --bg-primary: var(--dark-background);
+            --bg-secondary: #2c2d53; 
+            --glass-bg: rgba(245, 202, 195, 0.08); /* Glass effect from light-accent */
+            --glass-border: rgba(245, 202, 195, 0.2); /* Glass border from light-accent */
+            --text-primary: #ffffff;
+            --text-secondary: var(--light-accent);
+            --accent-primary: var(--vibrant-accent); 
+            --accent-secondary: var(--light-accent); 
+            --shadow-color: rgba(30, 31, 38, 0.4); /* Shadow from new background */
+            --transition-speed: 220ms;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: var(--text-primary);
+            overflow-x: hidden;
+        }
+
+        body.glass-theme {
+            --glass-bg: rgba(245, 202, 195, 0.12);
+            --glass-border: rgba(245, 202, 195, 0.25);
+        }
+
+        body.light-theme {
+            --bg-primary: #f5f5f5;
+            --bg-secondary: #e8e8e8;
+            --glass-bg: rgba(30, 31, 38, 0.06);
+            --glass-border: rgba(30, 31, 38, 0.15);
+            --text-primary: var(--dark-background);
+            --text-secondary: #4a4e69;
+            --shadow-color: rgba(30, 31, 38, 0.15);
+            background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+        }
+
+        body.high-contrast-theme {
+            --bg-primary: #111122;
+            --bg-secondary: var(--dark-background);
+            --glass-bg: rgba(245, 202, 195, 0.15);
+            --glass-border: rgba(255, 255, 255, 0.3);
+            --text-primary: #ffffff;
+            --text-secondary: var(--light-accent);
+            --accent-primary: var(--vibrant-accent);
+            --accent-secondary: #ffffff;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 30px;
+            animation: fadeIn 0.6s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .main-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-radius: 28px;
+            padding: 40px;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px var(--shadow-color);
+            transition: all var(--transition-speed) ease;
+        }
+
+        .glass-card:hover {
+            box-shadow: 0 12px 48px var(--shadow-color);
+            transform: translateY(-2px);
+        }
+
+        .timer-display {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 320px;
+        }
+
+        .circular-timer {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .progress-ring {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring-bg {
+            stroke: var(--dusty-grape);
+            stroke-width: 12;
+            fill: none;
+            opacity: 0.2;
+        }
+
+        .progress-ring-circle {
+            stroke: url(#gradient);
+            stroke-width: 12;
+            fill: none;
+            stroke-dasharray: 942;
+            stroke-dashoffset: 942;
+            transition: stroke-dashoffset 0.1s linear;
+            filter: drop-shadow(0 0 12px var(--vibrant-accent));
+            stroke-linecap: round;
+        }
+
+        .timer-inner-circle {
+            position: absolute;
+            width: 260px;
+            height: 260px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, rgba(30, 31, 38, 0.2), rgba(245, 202, 195, 0.1));
+            border: 2px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(10px);
+            box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .time-text {
+            font-family: 'Courier New', monospace;
+            font-size: 36px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, var(--light-accent), var(--vibrant-accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-align: center;
+            z-index: 1;
+            line-height: 1.4;
+        }
+
+        .controls {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 16px 32px;
+            border: none;
+            border-radius: 16px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            background: var(--glass-bg);
+            color: var(--text-primary);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(10px);
+            transition: all var(--transition-speed) ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(245, 202, 195, 0.15); 
+            transform: translate(-50%, -50%);
+            transition: width 0.4s, height 0.4s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px var(--shadow-color);
+            border-color: var(--light-accent);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--vibrant-accent), var(--light-accent));
+            border: none;
+            color: var(--space-indigo);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 8px 24px rgba(255, 200, 87, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn:disabled:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        .laps-container {
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .laps-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .laps-container::-webkit-scrollbar-track {
+            background: rgba(30, 31, 38, 0.2);
+            border-radius: 10px;
+        }
+
+        .laps-container::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, var(--light-accent), var(--vibrant-accent));
+            border-radius: 10px;
+        }
+
+        .lap-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 16px;
+            margin-bottom: 12px;
+            background: rgba(30, 31, 38, 0.15);
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            animation: slideIn 0.3s ease;
+            transition: all var(--transition-speed) ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .lap-item:hover {
+            background: rgba(245, 202, 195, 0.2);
+            border-color: var(--light-accent);
+        }
+
+        .lap-number {
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .lap-time {
+            font-family: 'Courier New', monospace;
+            color: var(--text-primary);
+        }
+
+        .side-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .info-card {
+            padding: 24px;
+        }
+
+        .info-card h3 {
+            margin-bottom: 16px;
+            font-size: 20px;
+            background: linear-gradient(135deg, var(--vibrant-accent), var(--light-accent)); 
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .shortcut-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .shortcut-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: rgba(30, 31, 38, 0.15);
+            border-radius: 8px;
+        }
+
+        .key {
+            padding: 4px 12px;
+            background: linear-gradient(135deg, var(--vibrant-accent), var(--light-accent));
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--space-indigo);
+        }
+
+        .theme-selector {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .theme-btn {
+            flex: 1;
+            padding: 12px;
+            font-size: 14px;
+        }
+
+        .export-section {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(30, 31, 38, 0.85); /* Modal backdrop from dark-background */
+            backdrop-filter: blur(10px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            padding: 40px;
+            border-radius: 24px;
+            border: 1px solid var(--glass-border);
+            max-width: 500px;
+            text-align: center;
+            animation: scaleIn 0.3s ease;
+        }
+
+        @keyframes scaleIn {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-content h2 {
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, var(--vibrant-accent), var(--light-accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .modal-content p {
+            color: var(--text-secondary);
+            line-height: 1.8;
+            margin-bottom: 24px;
+        }
+
+        .shortcut-hint {
+            display: inline-block;
+            padding: 4px 8px;
+            background: rgba(245, 202, 195, 0.2); 
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            margin: 0 4px;
+            color: var(--light-accent);
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .glass-card {
+                padding: 24px;
+            }
+
+            .circular-timer {
+                width: 260px;
+                height: 260px;
+            }
+
+            .timer-inner-circle {
+                width: 220px;
+                height: 220px;
+            }
+
+            .time-text {
+                font-size: 30px;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+
+        .header-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, var(--vibrant-accent), var(--light-accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .timer-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--vibrant-accent); 
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="main-panel">
+            <div class="glass-card">
+                <h1 class="header-title">Professional Stopwatch</h1>
+                <div class="timer-display" role="timer" aria-live="polite" aria-atomic="true">
+                    <div class="circular-timer">
+                        <svg class="progress-ring" aria-hidden="true">
+                            <defs>
+                                <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" style="stop-color:#f5cac3;stop-opacity:1" />
+                                    <stop offset="100%" style="stop-color:#ffc857;stop-opacity:1" />
+                                </linearGradient>
+                            </defs>
+                            <circle class="progress-ring-bg" cx="150" cy="150" r="150"></circle>
+                            <circle class="progress-ring-circle" cx="150" cy="150" r="150"></circle>
+                        </svg>
+                        <div class="timer-inner-circle">
+                            <div>
+                                <div class="timer-label">Elapsed Time</div>
+                                <div class="time-text" id="timeDisplay" aria-label="Elapsed time">00:00:00.000</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <div class="controls">
+                    <button class="btn btn-primary" id="startBtn" aria-label="Start stopwatch">Start</button>
+                    <button class="btn" id="pauseBtn" disabled aria-label="Pause stopwatch">Pause</button>
+                    <button class="btn" id="lapBtn" disabled aria-label="Record lap">Lap</button>
+                    <button class="btn" id="resetBtn" aria-label="Reset stopwatch">Reset</button>
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <h3 style="margin-bottom: 20px; font-size: 20px;">Lap Times</h3>
+                <div class="laps-container" id="lapsContainer" role="list">
+                    <div class="empty-state">No laps recorded yet. Start the timer and press <span class="shortcut-hint">L</span> to record a lap.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="side-panel">
+            <div class="glass-card info-card">
+                <h3>Theme</h3>
+                <div class="theme-selector">
+                    <button class="btn theme-btn" data-theme="dark" aria-label="Dark theme">Dark</button>
+                    <button class="btn theme-btn" data-theme="glass" aria-label="Glass theme">Glass</button>
+                    <button class="btn theme-btn" data-theme="light" aria-label="Light theme">Light</button>
+                    <button class="btn theme-btn" data-theme="high-contrast" aria-label="High contrast theme">HC</button>
+                </div>
+            </div>
+
+            <div class="glass-card info-card">
+                <h3>Export Laps</h3>
+                <div class="export-section">
+                    <button class="btn" id="exportCsvBtn" aria-label="Export laps as CSV">Export CSV</button>
+                    <button class="btn" id="exportJsonBtn" aria-label="Export laps as JSON">Export JSON</button>
+                    <button class="btn" id="exportPdfBtn" aria-label="Export laps as PDF">Export PDF</button>
+                </div>
+            </div>
+
+            <div class="glass-card info-card">
+                <h3>Keyboard Shortcuts</h3>
+                <ul class="shortcut-list" role="list">
+                    <li class="shortcut-item" role="listitem">
+                        <span>Start/Pause</span>
+                        <span class="key">Space</span>
+                    </li>
+                    <li class="shortcut-item" role="listitem">
+                        <span>Lap</span>
+                        <span class="key">L</span>
+                    </li>
+                    <li class="shortcut-item" role="listitem">
+                        <span>Reset</span>
+                        <span class="key">R</span>
+                    </li>
+                    <li class="shortcut-item" role="listitem">
+                        <span>Stop & Reset</span>
+                        <span class="key">Esc</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="onboardingModal">
+        <div class="modal-content">
+            <h2>Welcome to Professional Stopwatch</h2>
+            <p>
+                Get started by pressing <span class="shortcut-hint">Space</span> to start the timer.<br><br>
+                Use <span class="shortcut-hint">L</span> to record laps and <span class="shortcut-hint">R</span> to reset.<br><br>
+                Your data is automatically saved and will persist across sessions.
+            </p>
+            <button class="btn btn-primary" id="closeModalBtn" aria-label="Close welcome message">Got it!</button>
+        </div>
+    </div>
+
+    <script>
+        const timeDisplay = document.getElementById('timeDisplay');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const lapBtn = document.getElementById('lapBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const lapsContainer = document.getElementById('lapsContainer');
+        const progressCircle = document.querySelector('.progress-ring-circle');
+        const onboardingModal = document.getElementById('onboardingModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+
+        let startTime = 0;
+        let elapsedTime = 0;
+        let timerInterval = null;
+        let isRunning = false;
+        let laps = [];
+        const circumference = 2 * Math.PI * 150;
+
+        // Initialize
+        function init() {
+            loadFromStorage();
+            if (!localStorage.getItem('onboardingShown')) {
+                setTimeout(() => {
+                    onboardingModal.classList.add('active');
+                }, 500);
+            }
+            updateDisplay();
+            renderLaps();
+        }
+
+        // Onboarding
+        closeModalBtn.addEventListener('click', () => {
+            onboardingModal.classList.remove('active');
+            localStorage.setItem('onboardingShown', 'true');
+        });
+
+        // Timer functions
+        function start() {
+            if (!isRunning) {
+                startTime = Date.now() - elapsedTime;
+                timerInterval = requestAnimationFrame(updateTimer);
+                isRunning = true;
+                updateButtons();
+                saveToStorage();
+            }
+        }
+
+        function pause() {
+            if (isRunning) {
+                cancelAnimationFrame(timerInterval);
+                isRunning = false;
+                updateButtons();
+                saveToStorage();
+            }
+        }
+
+        function reset() {
+            cancelAnimationFrame(timerInterval);
+            isRunning = false;
+            elapsedTime = 0;
+            laps = [];
+            updateDisplay();
+            updateButtons();
+            renderLaps();
+            updateProgressRing(0);
+            saveToStorage();
+        }
+
+        function lap() {
+            if (isRunning) {
+                const lapTime = elapsedTime;
+                laps.unshift(lapTime);
+                renderLaps();
+                saveToStorage();
+            }
+        }
+
+        function updateTimer() {
+            if (isRunning) {
+                elapsedTime = Date.now() - startTime;
+                updateDisplay();
+                updateProgressRing(elapsedTime);
+                timerInterval = requestAnimationFrame(updateTimer);
+            }
+        }
+
+        function updateDisplay() {
+            const time = formatTime(elapsedTime);
+            timeDisplay.textContent = time;
+            timeDisplay.setAttribute('aria-label', `Elapsed time ${time}`);
+        }
+
+        function formatTime(ms) {
+            const totalSeconds = Math.floor(ms / 1000);
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+            const milliseconds = ms % 1000;
+
+            return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}.${pad(milliseconds, 3)}`;
+        }
+
+        function pad(num, size = 2) {
+            return num.toString().padStart(size, '0');
+        }
+
+        function updateButtons() {
+            if (isRunning) {
+                startBtn.disabled = true;
+                pauseBtn.disabled = false;
+                lapBtn.disabled = false;
+            } else {
+                startBtn.disabled = false;
+                pauseBtn.disabled = true;
+                lapBtn.disabled = true;
+            }
+        }
+
+        function updateProgressRing(ms) {
+            const seconds = ms / 1000;
+            const progress = (seconds % 60) / 60;
+            const offset = circumference - (progress * circumference);
+            progressCircle.style.strokeDashoffset = offset;
+        }
+
+        function renderLaps() {
+            if (laps.length === 0) {
+                lapsContainer.innerHTML = '<div class="empty-state">No laps recorded yet. Start the timer and press <span class="shortcut-hint">L</span> to record a lap.</div>';
+                return;
+            }
+
+            lapsContainer.innerHTML = laps.map((lap, index) => `
+                <div class="lap-item" role="listitem">
+                    <span class="lap-number">Lap ${laps.length - index}</span>
+                    <span class="lap-time">${formatTime(lap)}</span>
+                </div>
+            `).join('');
+
+            // Auto-scroll
+            lapsContainer.scrollTop = 0;
+        }
+
+        // Storage
+        function saveToStorage() {
+            const data = {
+                elapsedTime,
+                isRunning,
+                laps,
+                startTime: isRunning ? Date.now() - elapsedTime : 0
+            };
+            localStorage.setItem('stopwatchData', JSON.stringify(data));
+        }
+
+        function loadFromStorage() {
+            const stored = localStorage.getItem('stopwatchData');
+            if (stored) {
+                const data = JSON.parse(stored);
+                elapsedTime = data.elapsedTime || 0;
+                laps = data.laps || [];
+                
+                if (data.isRunning && data.startTime) {
+                    const timeSinceSave = Date.now() - data.startTime;
+                    elapsedTime = timeSinceSave;
+                    start();
+                }
+            }
+
+            const theme = localStorage.getItem('theme') || 'dark';
+            applyTheme(theme);
+        }
+
+        // Event listeners
+        startBtn.addEventListener('click', start);
+        pauseBtn.addEventListener('click', pause);
+        lapBtn.addEventListener('click', lap);
+        resetBtn.addEventListener('click', reset);
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+            switch(e.key.toLowerCase()) {
+                case ' ':
+                    e.preventDefault();
+                    if (isRunning) pause();
+                    else start();
+                    break;
+                case 'l':
+                    e.preventDefault();
+                    lap();
+                    break;
+                case 'r':
+                    e.preventDefault();
+                    reset();
+                    break;
+                case 'escape':
+                    e.preventDefault();
+                    pause();
+                    reset();
+                    break;
+            }
+        });
+
+        // Theme switching
+        document.querySelectorAll('.theme-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const theme = btn.dataset.theme;
+                applyTheme(theme);
+                localStorage.setItem('theme', theme);
+            });
+        });
+
+        function applyTheme(theme) {
+            document.body.className = '';
+            if (theme === 'glass') {
+                document.body.classList.add('glass-theme');
+            } else if (theme === 'light') {
+                document.body.classList.add('light-theme');
+            } else if (theme === 'high-contrast') {
+                document.body.classList.add('high-contrast-theme');
+            }
+        }
+
+        // Export functions
+        document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+        document.getElementById('exportJsonBtn').addEventListener('click', exportJson);
+        document.getElementById('exportPdfBtn').addEventListener('click', exportPdf);
+
+        function exportCsv() {
+            if (laps.length === 0) {
+                alert('No laps to export');
+                return;
+            }
+
+            let csv = 'Lap Number,Time\n';
+            laps.forEach((lap, index) => {
+                csv += `${laps.length - index},${formatTime(lap)}\n`;
+            });
+
+            downloadFile(csv, 'stopwatch-laps.csv', 'text/csv');
+        }
+
+        function exportJson() {
+            if (laps.length === 0) {
+                alert('No laps to export');
+                return;
+            }
+
+            const data = {
+                totalTime: formatTime(elapsedTime),
+                lapCount: laps.length,
+                laps: laps.map((lap, index) => ({
+                    lapNumber: laps.length - index,
+                    time: formatTime(lap),
+                    milliseconds: lap
+                }))
+            };
+
+            downloadFile(JSON.stringify(data, null, 2), 'stopwatch-laps.json', 'application/json');
+        }
+
+        function exportPdf() {
+            if (laps.length === 0) {
+                alert('No laps to export');
+                return;
+            }
+
+            // Simple text-based PDF export
+            let content = 'Stopwatch Lap Times\n\n';
+            content += `Total Time: ${formatTime(elapsedTime)}\n`;
+            content += `Total Laps: ${laps.length}\n\n`;
+            content += 'Lap Details:\n';
+            
+            laps.forEach((lap, index) => {
+                content += `Lap ${laps.length - index}: ${formatTime(lap)}\n`;
+            });
+
+            downloadFile(content, 'stopwatch-laps.txt', 'text/plain');
+        }
+
+        function downloadFile(content, filename, type) {
+            const blob = new Blob([content], { type });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Initialize app
+        init();
+    </script>
+</body>
+</html>
